@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review kritis YOLOv12: apakah attention sudah secepat CNN?</title>
+<meta name="description" content="Review kritis paper YOLOv12 (Tian, Ye, Doermann, 2025): masalah yang diselesaikan, metode dan alasannya, tingkat keberhasilan, serta verifikasi mandiri terhadap kode resmi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap" rel="stylesheet">
+<style>
+:root{--kertas:#F4F6F8;--putih:#FFFFFF;--tinta:#16233B;--redup:#4A5A70;--garis:#C9D2DC;--area:#0B7A75;--area-muda:#BFE3DF;--tanda:#C8305A;--sans:"Archivo","Helvetica Neue",Arial,sans-serif;--serif:"Literata","Iowan Old Style",Georgia,serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--kertas);color:var(--tinta);font-family:var(--serif);font-size:18px;line-height:1.7}
+a{color:var(--area);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,canvas:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--area);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.bar{position:sticky;top:0;z-index:10;background:var(--kertas);border-bottom:1px solid var(--garis)}
+.bar .wrap{display:flex;align-items:center;gap:28px;height:54px}
+.merek{font-family:var(--sans);font-weight:800;font-stretch:112%;font-size:17px;white-space:nowrap;color:var(--tinta);text-decoration:none}
+.bar nav{display:flex;gap:22px;overflow-x:auto;white-space:nowrap;font-family:var(--sans);font-size:15px;font-weight:500;scrollbar-width:none}
+.bar nav::-webkit-scrollbar{display:none}
+.bar nav a{color:var(--redup);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+.bar nav a:hover{color:var(--tinta);border-bottom-color:var(--area)}
+h1,h2,h3{font-family:var(--sans);margin:0;color:var(--tinta)}
+h1{font-weight:800;font-stretch:112%;font-size:clamp(32px,5.2vw,56px);line-height:1.05;letter-spacing:-.022em;max-width:19em}
+h2{font-weight:750;font-stretch:108%;font-size:clamp(27px,4vw,38px);line-height:1.12;letter-spacing:-.015em;margin-bottom:22px}
+h3{font-weight:650;font-size:20px;line-height:1.3;margin:38px 0 8px}
+p{margin:0 0 1.05em}
+.teks{max-width:66ch}
+.lede{font-size:20px;max-width:64ch;color:var(--redup);margin:18px 0 8px;line-height:1.6}
+.siapa{font-family:var(--sans);font-size:15px;color:var(--redup);margin:0}
+.hero{padding:40px 0 24px}
+.sec{padding:76px 0 6px;scroll-margin-top:54px}
+.sec>.wrap>h2+.teks{margin-top:0}
+.s{display:inline-block;font-family:var(--sans);font-size:12.5px;font-weight:500;line-height:1.35;padding:0 6px;margin:0 2px;border:1px solid var(--garis);border-radius:3px;color:var(--redup);background:var(--putih);white-space:nowrap;vertical-align:1px}
+.s.u{border-color:var(--area);color:var(--area)}
+.s.r{border-color:var(--tinta);color:var(--tinta)}
+.demo{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:40px;align-items:start;margin-top:34px;padding:28px 0 34px;border-top:1px solid var(--tinta);border-bottom:1px solid var(--garis)}
+.kanvas-box{position:relative}
+#grid{display:block;width:100%;height:auto;aspect-ratio:1/1;background:var(--putih);border:1px solid var(--garis);touch-action:manipulation;cursor:crosshair}
+.panel h2{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+.panel .sub{font-family:var(--sans);font-size:15px;color:var(--redup);margin:0 0 18px}
+.kontrol{margin:0 0 14px}
+.kontrol .nama{display:block;font-family:var(--sans);font-size:14px;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:0}
+.seg button{font:500 15px/1 var(--sans);padding:10px 14px;border:1px solid var(--tinta);background:var(--putih);color:var(--tinta);margin:0 -1px -1px 0;cursor:pointer;min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--tinta);color:var(--putih)}
+.seg button:disabled{color:#9AA7B8;border-color:var(--garis);cursor:not-allowed;background:var(--kertas)}
+.baca{font-family:var(--sans);font-size:16px;line-height:1.5;margin:18px 0 10px}
+.baca b{font-weight:700}
+.batang{margin:6px 0 2px}
+.batang .lbl{display:flex;justify-content:space-between;font-family:var(--sans);font-size:14px;gap:12px}
+.batang .trek{height:12px;background:#E3E9EF;margin-top:3px}
+.batang .isi{height:12px;transition:width .25s ease}
+.batang.penuh .isi{background:var(--tinta);width:100%}
+.batang.area .isi{background:var(--area)}
+.catatan{font-family:var(--sans);font-size:14.5px;color:var(--redup);line-height:1.5}
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-weight:650;font-size:15px;padding:0 0 8px}
+th,td{padding:9px 12px 9px 0;border-bottom:1px solid var(--garis);text-align:left;vertical-align:top}
+thead th{border-bottom:1px solid var(--tinta);font-weight:650}
+td.n,th.n{text-align:right;padding-right:16px}
+.gulir{overflow-x:auto;margin:14px 0 26px;-webkit-overflow-scrolling:touch}
+.gulir table{min-width:560px}
+.naik{color:var(--area);font-weight:650}
+.turun{color:var(--tanda);font-weight:650}
+.tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:44px;border-top:1px solid var(--tinta)}
+.tiga>div{padding:22px 26px 10px 0}
+.tiga>div+div{padding-left:26px;border-left:1px solid var(--garis)}
+.tiga .no{font-family:var(--sans);font-weight:800;font-size:15px;color:var(--area)}
+.tiga h3{margin:2px 0 8px;font-size:22px}
+.tiga p{font-size:17px;line-height:1.6}
+.daftar{padding:0;list-style:none;margin:0 0 1.2em;max-width:70ch}
+.daftar li{padding:0 0 0 22px;position:relative;margin:0 0 .85em}
+.daftar li::before{content:"";position:absolute;left:0;top:.7em;width:10px;height:2px;background:var(--area)}
+.daftar.kritik li::before{background:var(--tanda)}
+.daftar b{font-family:var(--sans);font-weight:650}
+.grafik-box{position:relative;margin:18px 0 8px}
+#grafik{width:100%;height:auto;display:block;background:var(--putih);border:1px solid var(--garis)}
+#grafik text{font-family:"Archivo","Helvetica Neue",Arial,sans-serif;fill:#4A5A70;font-size:12.5px}
+#grafik .judul{font-size:13px;font-weight:600;fill:#16233B}
+#grafik.nar text{font-size:14px}
+#grafik.nar .judul{font-size:14.5px}
+#grafik .titik{cursor:pointer}
+#grafik .titik:focus{outline:none}
+#grafik .titik:focus-visible{stroke:#C8305A;stroke-width:3}
+.tip{position:absolute;pointer-events:none;background:var(--tinta);color:var(--putih);font-family:var(--sans);font-size:14px;line-height:1.45;padding:9px 12px;max-width:260px;opacity:0;transition:opacity .12s;z-index:5}
+.tip.on{opacity:1}
+.tip b{font-weight:650}
+.toggle{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.toggle button{display:inline-flex;align-items:center;gap:8px;font:500 15px/1 var(--sans);padding:9px 13px;border:1px solid var(--tinta);background:var(--putih);color:var(--tinta);cursor:pointer;min-height:42px}
+.toggle button[aria-pressed="false"]{color:#7A8799;border-color:var(--garis);background:var(--kertas)}
+.toggle button[aria-pressed="false"] svg{opacity:.35}
+.grup{display:flex;flex-wrap:wrap;gap:22px 36px;align-items:flex-end}
+.putusan{margin:30px 0 0;padding:20px 0 0;border-top:1px solid var(--tinta);max-width:70ch}
+.putusan p{margin:0 0 .7em}
+.putusan strong{font-family:var(--sans);font-weight:700}
+.tabel-metode td:first-child{font-weight:650;width:24%}
+.rujuk{font-size:16px;line-height:1.55;max-width:74ch}
+.rujuk li{margin-bottom:.6em}
+footer{margin-top:84px;padding:0 0 54px;font-family:var(--sans);font-size:15px;color:var(--redup)}
+footer .wrap{border-top:1px solid var(--tinta);padding-top:28px}
+footer p{max-width:72ch;margin:0 0 .6em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:860px){
+ body{font-size:17px}
+ .demo{grid-template-columns:minmax(0,1fr);gap:22px}
+ .tiga{grid-template-columns:minmax(0,1fr)}
+ .tiga>div,.tiga>div+div{padding:18px 0 8px;border-left:0;border-top:1px solid var(--garis)}
+ .tiga>div:first-child{border-top:0}
+ .bar .wrap{gap:18px}
+ .sec{padding-top:58px}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+ <div class="wrap">
+  <a class="merek" href="#atas">Review YOLOv12</a>
+  <nav aria-label="Bagian halaman">
+   <a href="#masalah">Masalah</a>
+   <a href="#metode">Metode</a>
+   <a href="#hasil">Hasil</a>
+   <a href="#kritik">Evaluasi kritis</a>
+   <a href="#verifikasi">Verifikasi mandiri</a>
+   <a href="#sumber">Sumber</a>
+  </nav>
+ </div>
+</header>
+
+<main id="atas">
+<section class="hero">
+ <div class="wrap">
+  <h1>Apakah attention sudah bisa secepat CNN di detektor <span style="white-space:nowrap">real-time?</span></h1>
+  <p class="lede">Review kritis paper <i>YOLOv12: Attention-Centric Real-Time Object Detectors</i> (Tian, Ye, Doermann, 2025). Mulai dari komponen intinya: arahkan kursor ke sebuah kotak di bawah, lalu lihat berapa token lain yang ia perhatikan.</p>
+  <p class="siapa">Ahmad Muzanni, Magister Teknik Informatika UNPAM. Tugas mata kuliah Advanced Computer Vision, Desember 2026.</p>
+
+  <div class="demo" id="demo">
+   <div class="kanvas-box">
+    <canvas id="grid" width="520" height="520" tabindex="0" role="application" aria-label="Peta fitur berisi kotak token. Gerakkan fokus dengan tombol panah untuk memilih token."></canvas>
+   </div>
+   <div class="panel">
+    <h2>Area attention pada stage P4</h2>
+    <p class="sub" id="judul-grid">Peta fitur 40 &times; 40 token (masukan 640 px, stride 16)</p>
+
+    <div class="kontrol">
+     <span class="nama" id="n-res">Resolusi masukan</span>
+     <div class="seg" role="group" aria-labelledby="n-res" id="seg-res">
+      <button type="button" data-v="320" aria-pressed="false">320</button>
+      <button type="button" data-v="512" aria-pressed="false">512</button>
+      <button type="button" data-v="640" aria-pressed="true">640</button>
+      <button type="button" data-v="768" aria-pressed="false">768</button>
+      <button type="button" data-v="1024" aria-pressed="false">1024</button>
+     </div>
+    </div>
+    <div class="kontrol">
+     <span class="nama" id="n-l">Jumlah area (l)</span>
+     <div class="seg" role="group" aria-labelledby="n-l" id="seg-l">
+      <button type="button" data-v="1" aria-pressed="false">1 (penuh)</button>
+      <button type="button" data-v="2" aria-pressed="false">2</button>
+      <button type="button" data-v="4" aria-pressed="true">4 (bawaan paper)</button>
+      <button type="button" data-v="8" aria-pressed="false">8</button>
+     </div>
+    </div>
+    <div class="kontrol">
+     <span class="nama" id="n-ax">Arah pemotongan</span>
+     <div class="seg" role="group" aria-labelledby="n-ax" id="seg-ax">
+      <button type="button" data-v="baris" aria-pressed="true">Per baris (H/l &times; W)</button>
+      <button type="button" data-v="kolom" aria-pressed="false">Per kolom (H &times; W/l)</button>
+     </div>
+    </div>
+
+    <p class="baca" id="rd" aria-live="polite"></p>
+    <div class="batang penuh"><div class="lbl"><span>Attention penuh</span><span id="v-penuh"></span></div><div class="trek"><div class="isi"></div></div></div>
+    <div class="batang area"><div class="lbl"><span id="l-area">Area attention</span><span id="v-area"></span></div><div class="trek"><div class="isi" id="b-area"></div></div></div>
+    <p class="catatan" style="margin-top:10px">Angka adalah jumlah pasangan token pada matriks attention (QK<sup>T</sup>). Pemotongan hanya mengubah bentuk tensor, sehingga biayanya turun menjadi 1/l tanpa operasi tambahan <span class="s">Bagian 3.2, hal. 4</span></p>
+   </div>
+  </div>
+
+  <div class="tiga">
+   <div>
+    <span class="no">Pertanyaan 1</span>
+    <h3>Masalah yang diselesaikan</h3>
+    <p>Attention memodelkan gambar lebih baik daripada konvolusi, tetapi lambat: biayanya tumbuh kuadrat terhadap jumlah token dan akses memorinya boros. Karena itu detektor real-time seperti YOLO bertahan pada CNN. <a href="#masalah">Selengkapnya</a></p>
+   </div>
+   <div>
+    <span class="no">Pertanyaan 2</span>
+    <h3>Metode dan alasannya</h3>
+    <p>Area attention memotong peta fitur menjadi empat area, R-ELAN menstabilkan pelatihan model besar, dan FlashAttention menutup masalah memori. Tiap pilihan punya ablasi pendukung. <a href="#metode">Selengkapnya</a></p>
+   </div>
+   <div>
+    <span class="no">Pertanyaan 3</span>
+    <h3>Seberapa berhasil</h3>
+    <p>Berhasil sebagian. Akurasi naik 0,4 sampai 1,2 poin mAP dari YOLO11 di semua skala, tetapi latensi T4 naik 3,4% sampai 9,3%. Terhadap RT-DETR-R18, YOLOv12-S lebih akurat dan latensinya 43% lebih rendah. <a href="#hasil">Selengkapnya</a></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="sec" id="masalah">
+ <div class="wrap">
+  <h2>Masalah: attention kuat, tetapi lambat</h2>
+  <div class="teks">
+   <p>Arsitektur berbasis attention terbukti memodelkan hubungan antarbagian gambar lebih baik daripada CNN, bahkan pada model kecil. Walau begitu, perbaikan arsitektur pada keluarga YOLO selama ini hampir seluruhnya berfokus pada CNN <span class="s">Pendahuluan, hal. 1</span> Penulis paper menyebut dua penyebab attention sulit dipakai pada detektor real-time <span class="s">hal. 2 dan 3</span>:</p>
+   <ul class="daftar">
+    <li><b>Biaya komputasi kuadratik.</b> Untuk L token, matriks attention membutuhkan operasi sebanyak O(L&sup2;d), sedangkan konvolusi tumbuh linear terhadap L.</li>
+    <li><b>Akses memori yang tidak efisien.</b> Matriks QK<sup>T</sup> dan hasil softmax (L &times; L) harus bolak-balik antara SRAM dan memori HBM pada GPU, dan paper menyebut kecepatan baca-tulis SRAM lebih dari 10 kali HBM. Masalah ini sudah dijawab FlashAttention, sehingga paper langsung memakainya.</li>
+   </ul>
+   <p>Akibatnya, pada anggaran komputasi yang mirip, arsitektur CNN mengungguli arsitektur attention sekitar 3 kali, menurut penelitian lain yang dikutip paper <span class="s">hal. 2</span> Pertanyaan paper: bisakah attention dipakai di YOLO tanpa mengorbankan kecepatan, sambil tetap memetik kemampuan pemodelannya?</p>
+   <p>Cara review ini menilai jawabannya: akurasi (mAP50:95 pada COCO val) pada latensi yang sebanding dengan YOLO11, dan perbandingan dengan detektor DETR real-time.</p>
+  </div>
+ </div>
+</section>
+
+<section class="sec" id="metode">
+ <div class="wrap">
+  <h2>Metode: tiga perubahan, dan alasan tiap pilihan</h2>
+  <div class="teks">
+   <p>Paper mengusulkan keluarga YOLOv12-N, S, M, L, dan X dengan tiga kontribusi <span class="s">hal. 2</span></p>
+   <h3>Area attention: potong peta fitur, jangan ganti attention-nya</h3>
+   <p>Peta fitur berukuran H &times; W dibagi rata menjadi l area, bawaannya l = 4, secara vertikal atau horizontal. Operasinya hanya reshape. Biaya attention turun dari 2n&sup2;hd menjadi &frac12;n&sup2;hd <span class="s">Bagian 3.2, hal. 4</span> Coba sendiri pada demo di atas.</p>
+   <p>Alasan memilih cara ini, menurut paper: alternatif lain punya harga masing-masing. Attention linear menderita degradasi dependensi global, ketidakstabilan, dan sensitivitas distribusi, serta hanya menghemat sedikit pada masukan 640 &times; 640. Attention lokal seperti window Swin, criss-cross, dan axial menambah overhead pemartisian atau menyempitkan receptive field. Pembagian rata menghindari operasi rumit dan, kata penulis, tetap menjaga receptive field yang besar, yaitu seperempat peta fitur.</p>
+   <h3>R-ELAN: agar model besar mau berlatih</h3>
+   <p>Penulis berargumen bahwa ELAN asli menimbulkan gradient blocking dan tidak punya sambungan residual dari input ke output. Secara empiris, model L dan X tidak konvergen atau tidak stabil, bahkan dengan Adam atau AdamW. R-ELAN menambahkan shortcut residual berskala (bawaan 0,01) dan cara agregasi fitur baru: satu lapisan transisi menyesuaikan kanal, satu peta fitur diproses blok-blok, lalu digabung menjadi bottleneck <span class="s">Bagian 3.3, hal. 4 dan 5</span></p>
+   <p>Ablasi mendukung alasan ini <span class="s">Tabel 2, hal. 7</span>. Skala L tidak konvergen tanpa residual, konvergen dengan faktor 0,1 (53,3 mAP), dan mencapai 53,7 dengan faktor 0,01. Skala X hanya konvergen dengan faktor 0,01. Agregasi baru juga lebih hemat: pada skala L FLOPs turun dari 94,3 ke 88,9 G dengan selisih mAP 0,1. Untuk skala N residual malah menurunkan mAP (40,6 menjadi 40,3), jadi faktor 0,01 tampak sebagai pilihan yang disetel, bukan aturan umum.</p>
+  </div>
+
+  <h3 style="margin-top:42px">Penyesuaian lain agar attention cocok dengan YOLO</h3>
+  <div class="gulir">
+   <table class="tabel-metode">
+    <caption>Keputusan desain, alasan paper, dan bukti ablasinya (skala N kecuali disebut lain; latensi T4)</caption>
+    <thead><tr><th>Keputusan</th><th>Alasan menurut paper</th><th>Bukti ablasi</th></tr></thead>
+    <tbody>
+     <tr><td>FlashAttention</td><td>Menghilangkan masalah akses memori attention</td><td>Tanpa: N 1,92 ms, S 3,02 ms. Dengan: N 1,64 ms, S 2,61 ms <span class="s">Tabel 5h, hal. 8</span></td></tr>
+     <tr><td>Tanpa positional encoding</td><td>Arsitektur lebih bersih dan latensi lebih rendah</td><td>Tanpa: 40,6 mAP, 1,64 ms. RPE: 40,3 mAP, 1,76 ms. APE: 40,5 mAP, 1,69 ms <span class="s">Tabel 5e, hal. 8</span></td></tr>
+     <tr><td>Rasio MLP 1,2 (2 untuk N, S, M)</td><td>Menggeser komputasi ke attention</td><td>Skala L: rasio 1,2 53,8 mAP; 2,0 53,6; 4,0 53,1 <span class="s">Tabel 5g, hal. 8</span></td></tr>
+     <tr><td>Conv + BatchNorm, bukan Linear + LayerNorm</td><td>Memanfaatkan efisiensi operasi konvolusi</td><td>Conv+BN 40,6 mAP, 1,64 ms. Linear+LN 40,5 mAP, 1,68 ms <span class="s">Tabel 5a, hal. 8</span></td></tr>
+     <tr><td>Position Perceiver: konvolusi separable 7 &times; 7</td><td>Membantu attention menangkap informasi posisi</td><td>3&times;3 40,4 mAP, 1,60 ms. 7&times;7 40,6 mAP, 1,64 ms. 9&times;9 40,7 mAP, 1,79 ms <span class="s">Tabel 5d, hal. 8</span></td></tr>
+     <tr><td>Tetap hierarkis; hanya satu blok R-ELAN di stage terakhir</td><td>Hierarki terbaik pada deteksi; mengurangi kedalaman agar mudah dioptimasi</td><td>ViT polos 38,3 mAP. Tanpa stage pertama 40,1. Tanpa stage keempat 39,8. Bawaan 40,6 <span class="s">Tabel 5b, hal. 8</span></td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="sec" id="hasil">
+ <div class="wrap">
+  <h2>Hasil: lebih akurat, tidak lebih cepat</h2>
+  <div class="teks">
+   <p>Pada COCO val dengan masukan 640 &times; 640, YOLOv12 unggul dari YOLO11 di kelima skala, sebesar 0,4 sampai 1,2 poin mAP. Harganya ada pada latensi: di setiap skala YOLOv12 lebih lambat 3,4% sampai 9,3% pada T4 dengan TensorRT FP16, dan jumlah parameternya naik pada skala L (+1,1 juta) dan X (+2,2 juta) <span class="s">Tabel 1, hal. 5</span> Paper sendiri memakai kata <i>comparable</i> dan <i>on par</i> untuk kecepatan terhadap YOLO11, jadi klaimnya memang sebanding, bukan lebih cepat <span class="s">hal. 2 dan 6</span></p>
+  </div>
+
+  <div class="grafik-box" id="gbox">
+   <svg id="grafik" viewBox="0 0 760 450" role="img" aria-label="Grafik akurasi terhadap latensi, FLOPs, atau parameter untuk YOLOv12, YOLO11, YOLOv10, dan RT-DETR"></svg>
+   <div class="tip" id="tip" role="status"></div>
+  </div>
+  <div class="grup">
+   <div class="kontrol" style="margin:0">
+    <span class="nama" id="n-x">Sumbu horizontal</span>
+    <div class="seg" role="group" aria-labelledby="n-x" id="seg-x">
+     <button type="button" data-v="lat" aria-pressed="true">Latensi T4</button>
+     <button type="button" data-v="flops" aria-pressed="false">GFLOPs</button>
+     <button type="button" data-v="par" aria-pressed="false">Parameter</button>
+    </div>
+   </div>
+   <div class="kontrol" style="margin:0">
+    <span class="nama" id="n-s">Tampilkan model</span>
+    <div class="toggle" role="group" aria-labelledby="n-s" id="tog" style="margin:0"></div>
+   </div>
+  </div>
+  <p class="catatan" style="margin-top:12px;max-width:80ch">Data: Tabel 1 paper <span class="s">hal. 5</span>. Arahkan kursor atau fokuskan sebuah titik untuk melihat angkanya. Latensi diukur paper pada T4 dengan TensorRT FP16. Sumbu GFLOPs dan parameter memakai skala logaritmik. Perhatikan sumbu parameter: pada skala X, YOLOv12 memakai 59,1 juta parameter dan YOLOv10 hanya 29,5 juta.</p>
+
+  <div class="gulir">
+   <table>
+    <caption>Selisih YOLOv12 terhadap YOLO11 per skala (hitungan penulis dari Tabel 1, hal. 5)</caption>
+    <thead><tr><th>Skala</th><th class="n">mAP50:95</th><th class="n">Selisih mAP</th><th class="n">Latensi (ms)</th><th class="n">Selisih latensi</th><th class="n">Selisih parameter</th></tr></thead>
+    <tbody>
+     <tr><td>N</td><td class="n">40,6 vs 39,4</td><td class="n naik">+1,2</td><td class="n">1,64 vs 1,50</td><td class="n turun">+0,14 (+9,3%)</td><td class="n">0,0 juta</td></tr>
+     <tr><td>S</td><td class="n">48,0 vs 46,9</td><td class="n naik">+1,1</td><td class="n">2,61 vs 2,50</td><td class="n turun">+0,11 (+4,4%)</td><td class="n">&minus;0,1 juta</td></tr>
+     <tr><td>M</td><td class="n">52,5 vs 51,5</td><td class="n naik">+1,0</td><td class="n">4,86 vs 4,70</td><td class="n turun">+0,16 (+3,4%)</td><td class="n">+0,1 juta</td></tr>
+     <tr><td>L</td><td class="n">53,7 vs 53,3</td><td class="n naik">+0,4</td><td class="n">6,77 vs 6,20</td><td class="n turun">+0,57 (+9,2%)</td><td class="n">+1,1 juta</td></tr>
+     <tr><td>X</td><td class="n">55,2 vs 54,6</td><td class="n naik">+0,6</td><td class="n">11,79 vs 11,30</td><td class="n turun">+0,49 (+4,3%)</td><td class="n">+2,2 juta</td></tr>
+    </tbody>
+   </table>
+  </div>
+
+  <div class="teks">
+   <p><b style="font-family:var(--sans);font-weight:650">Terhadap detektor DETR real-time.</b> YOLOv12-S mencapai 48,0 mAP pada 2,61 ms dengan 21,4 GFLOPs dan 9,3 juta parameter. RT-DETR-R18 dan RT-DETRv2-R18 mencapai 46,5 dan 47,9 mAP pada 4,58 ms dengan 60,0 GFLOPs dan 20,0 juta parameter <span class="s">Tabel 1, hal. 5</span> Pada perbandingan ini klaim paper terpenuhi. Dari tabel yang sama, latensi YOLOv12-S 43,0% lebih rendah, FLOPs-nya 35,7%, dan parameternya 46,5% dari RT-DETR-R18. Abstrak menyebut 42%, 36%, dan 45%.</p>
+  </div>
+  <div class="putusan">
+   <p><strong>Penilaian: berhasil sebagian.</strong></p>
+   <p>Akurasi: klaim terpenuhi pada seluruh skala, dengan selisih kecil sampai sedang yang menyusut pada skala besar. Kecepatan: terpenuhi terhadap RT-DETR, tetapi tidak berupa keunggulan terhadap YOLO11.</p>
+  </div>
+ </div>
+</section>
+
+<section class="sec" id="kritik">
+ <div class="wrap">
+  <h2>Evaluasi kritis: yang belum dibuktikan</h2>
+  <ul class="daftar kritik">
+   <li><b>Manfaat area attention mengecil saat FlashAttention aktif.</b> Tabel 3 menunjukkan area attention memangkas latensi 26% sampai 31% pada GPU (FP32, RTX 3080) dan 36% sampai 50% pada CPU, tetapi tabel itu diukur tanpa FlashAttention <span class="s">Tabel 3, hal. 7</span> Konfigurasi akhir memakai FlashAttention. Pada kondisi itu, skala N tanpa area attention mencapai 40,8 mAP pada 1,70 ms, sedangkan dengan area attention 40,6 mAP pada 1,64 ms <span class="s">Tabel 5f, hal. 8</span> Penghematannya sekitar 0,06 ms (3,5%) dengan harga 0,2 mAP. Hasil ini hanya untuk skala N.</li>
+   <li><b>Attention hanya menempati sebagian kecil jaringan.</b> Pada konfigurasi resmi, seluruh modul attention ada di backbone. Pada skala N, empat dari delapan modul memakai area attention (stage P4, l = 4), dan empat lainnya di stage P5 memakai satu area, yang berarti attention penuh. Parameter dalam modul attention hanya 11,0% sampai 16,4% dari total, atau 21,7% sampai 29,4% bila MLP di dalam blok ikut dihitung <span class="s u">ukur sendiri</span> Arsitektur ini lebih tepat disebut hibrida; konvolusi masih mengisi bagian terbesar jaringan.</li>
+   <li><b>Keunggulan menyusut pada skala besar, dan kekalahan latensi bukan khas T4.</b> Pada skala L, tambahan 0,4 mAP datang bersama kenaikan latensi 9,2% dan 1,1 juta parameter. Dari Tabel 4 (RTX 3080, A5000, A6000), YOLOv12 lebih lambat daripada YOLO11 pada 14 dari 15 sel FP32 dan 13 dari 15 sel FP16. Hitungan ini dari penulis <span class="s">Tabel 4, hal. 7</span></li>
+   <li><b>Tidak ada kontrol yang memisahkan sumber kenaikan akurasi.</b> Ablasi membandingkan variasi desain attention, bukan attention terhadap blok konvolusi berkapasitas dan anggaran komputasi sama. Pembanding terdekat, YOLO11, berbeda dalam banyak hal. Jadi kenaikan mAP belum bisa dipastikan berasal dari attention, R-ELAN, atau penyetelan lain. Pada halaman yang dikaji juga tidak ada laporan lebih dari satu seed atau pengujian di luar COCO.</li>
+   <li><b>Beberapa angka dalam paper tidak konsisten.</b> Bagian 4.2 menyebut YOLOv12-L/X akan melaporkan 33,9% dan 55,4% mAP bila dievaluasi dengan FP32 <span class="s">hal. 6</span> Angka 33,9% jelas salah cetak untuk 53,9% (53,7 + 0,2). Kalimat itu juga menyiratkan angka L dan X di Tabel 1 dievaluasi dengan bobot presisi setengah, sedangkan presisi evaluasi model pembanding tidak dinyatakan. Selain itu, mAP skala L tercatat 53,7 di Tabel 1 dan 53,8 di Tabel 5g <span class="s">hal. 5 dan 8</span>, dan satu sel latensi pada Tabel 4 (YOLOv12-M, RTX 3080, FP16 = 1,5 ms) tampak janggal karena sama dengan skala S dan jauh di bawah YOLO11-M (2,3 ms).</li>
+   <li><b>Ketergantungan perangkat keras.</b> Satu-satunya limitasi yang dinyatakan paper adalah kebutuhan FlashAttention, yang hanya mendukung GPU Turing, Ampere, Ada Lovelace, dan Hopper <span class="s">Bagian 6, hal. 11</span> Seluruh latensi utama diukur pada satu GPU (T4). Di kode resmi, FlashAttention hanya aktif bila kompatibilitas CUDA minimal 8.0, sedangkan T4 berkapasitas 7.5. Pengaruhnya terhadap angka T4 bergantung pada jalur ekspor TensorRT yang tidak saya uji, jadi ini pengamatan, bukan kesimpulan <span class="s r">kode resmi</span></li>
+  </ul>
+  <div class="putusan">
+   <p><strong>Kesimpulan penulis review.</strong> YOLOv12 adalah peningkatan bertahap yang solid dan membuktikan bahwa attention bisa kompetitif di kerangka YOLO. Klaim bahwa ia menantang dominasi CNN lebih kuat daripada bukti arsitekturnya. Klaim latensi belum dapat saya verifikasi sendiri.</p>
+  </div>
+ </div>
+</section>
+
+<section class="sec" id="verifikasi">
+ <div class="wrap">
+  <h2>Verifikasi mandiri terhadap kode resmi</h2>
+  <div class="teks">
+   <p>Saya memeriksa klaim yang bisa diukur tanpa GPU dan tanpa melatih ulang: jumlah parameter, FLOPs, dan letak modul attention. Pengukuran memakai CPU dua inti, PyTorch versi CPU, dan repositori resmi pada commit 64d5ffc. Kode resmi hanya dibaca dan dijalankan, tidak disalin ke repositori ini karena berlisensi AGPL-3.0. Skrip ukurnya tulisan sendiri: <a href="../verifikasi/measure_fused.py">verifikasi/measure_fused.py</a>.</p>
+   <p>Hasilnya: konfigurasi bawaan repositori bukan model pada Tabel 1 paper. README repositori memuat dua tabel rilis, &ldquo;Turbo (default)&rdquo; dan &ldquo;v1.0&rdquo;. Tabel v1.0 sama dengan Tabel 1 paper, sedangkan hasil ukur saya setelah fuse (penggabungan Conv dan BatchNorm) cocok dengan tabel Turbo sampai pembulatan <span class="s u">ukur sendiri</span> <span class="s r">kode resmi</span></p>
+  </div>
+  <div class="gulir">
+   <table>
+    <caption>Parameter (juta) dan GFLOPs pada masukan 640 &times; 640</caption>
+    <thead><tr><th>Skala</th><th class="n">Ukur sendiri, fused</th><th class="n">README Turbo</th><th class="n">README v1.0 (= paper)</th><th class="n">Ukur sendiri, belum fused</th></tr></thead>
+    <tbody>
+     <tr><td>N</td><td class="n">2,54 / 5,99</td><td class="n">2,5 / 6,0</td><td class="n">2,6 / 6,5</td><td class="n">2,55 / 6,15</td></tr>
+     <tr><td>S</td><td class="n">9,11 / 19,43</td><td class="n">9,1 / 19,4</td><td class="n">9,3 / 21,4</td><td class="n">9,13 / 19,75</td></tr>
+     <tr><td>M</td><td class="n">19,64 / 59,81</td><td class="n">19,6 / 59,8</td><td class="n">20,2 / 67,5</td><td class="n">19,67 / 60,43</td></tr>
+     <tr><td>L</td><td class="n">26,46 / 82,40</td><td class="n">26,5 / 82,4</td><td class="n">26,4 / 88,9</td><td class="n">26,51 / 83,27</td></tr>
+     <tr><td>X</td><td class="n">59,34 / 184,60</td><td class="n">59,3 / 184,6</td><td class="n">59,1 / 199,0</td><td class="n">59,41 / 185,91</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <ul class="daftar">
+   <li><b>Modul posisi berbeda antarcabang.</b> Di kode, modul posisi dalam AAttn berupa konvolusi depthwise 7 &times; 7 pada cabang V1.0 (sesuai deskripsi paper) dan 5 &times; 5 pada cabang utama <span class="s r">kode resmi</span> Tabel 5d paper melaporkan kernel 5 &times; 5 pada skala N memberi 40,4 mAP dan 1,61 ms, dibanding 40,6 mAP dan 1,64 ms untuk 7 &times; 7. Angka mAP skala N varian Turbo (40,4) selaras dengan angka itu, tetapi sumber yang saya baca tidak menyatakan hubungan sebabnya.</li>
+   <li><b>Rumus biaya cocok.</b> Jumlah pasangan token n&sup2;/l selaras dengan pernyataan paper bahwa biaya turun dari 2n&sup2;hd ke &frac12;n&sup2;hd, yaitu seperempat untuk l = 4. Demo di atas memakai rumus ini.</li>
+   <li><b>Paper v1 tidak menyebut varian Turbo sama sekali.</b> Siapa pun yang memakai konfigurasi bawaan tidak memperoleh model yang sama dengan yang ditabulasikan di paper.</li>
+  </ul>
+  <div class="putusan">
+   <p><strong>Yang tidak dapat saya verifikasi.</strong> mAP dan latensi pada T4 TensorRT adalah klaim paling menentukan, dan keduanya membutuhkan GPU serta pelatihan atau bobot rilis. Review ini memeriksa konsistensi internal paper dan struktur arsitekturnya, bukan keunggulan akhirnya.</p>
+  </div>
+ </div>
+</section>
+
+<section class="sec" id="sumber">
+ <div class="wrap">
+  <h2>Sumber dan status verifikasi</h2>
+  <div class="teks">
+   <p>Nomor halaman pada label di seluruh situs merujuk ke PDF arXiv versi 1 (13 halaman). Halaman 1 sampai 11 saya baca langsung; halaman 12 dan 13 berisi daftar pustaka dan tidak saya kaji. Versi final NeurIPS 2025 dapat memuat angka yang sedikit berbeda dan belum saya periksa.</p>
+  </div>
+  <div class="gulir">
+   <table>
+    <caption>Status verifikasi klaim yang dikutip</caption>
+    <thead><tr><th>Klaim</th><th>Sumber</th><th>Status</th></tr></thead>
+    <tbody>
+     <tr><td>Angka Tabel 1 (mAP, latensi, parameter, FLOPs)</td><td>PDF arXiv v1</td><td>Terverifikasi: 17 baris yang dikutip cocok dengan teks PDF</td></tr>
+     <tr><td>Angka ablasi (Tabel 2, 3, 5)</td><td>PDF arXiv v1</td><td>Terverifikasi dari halaman PDF</td></tr>
+     <tr><td>Kalimat 33,9% dan 55,4% pada Bagian 4.2</td><td>PDF arXiv v1, hal. 6</td><td>Terkonfirmasi ada di PDF; 33,9% salah cetak</td></tr>
+     <tr><td>Limitasi FlashAttention dan GPU yang didukung</td><td>PDF arXiv v1, Bagian 6</td><td>Terverifikasi; T4 disebut eksplisit</td></tr>
+     <tr><td>Dua tabel rilis (Turbo dan v1.0) pada README</td><td>README repositori</td><td>Terverifikasi, dibaca langsung</td></tr>
+     <tr><td>Konfigurasi bawaan = varian Turbo</td><td>Pengukuran sendiri</td><td>Terverifikasi: parameter dan GFLOPs setelah fuse cocok</td></tr>
+     <tr><td>Letak modul attention dan porsi parameternya</td><td>Pengukuran sendiri</td><td>Terverifikasi dari berkas yaml dan hitungan model</td></tr>
+     <tr><td>Kernel modul posisi 7 &times; 7 (V1.0) dan 5 &times; 5 (utama); gerbang FlashAttention CUDA 8.0</td><td>Kode kedua cabang</td><td>Terverifikasi, dibaca langsung</td></tr>
+     <tr><td>Venue NeurIPS 2025</td><td>Hasil pencarian halaman venue</td><td>Belum dicek pada halaman penerimaan</td></tr>
+     <tr><td>mAP COCO dan latensi T4 TensorRT</td><td>Paper</td><td>Tidak dapat diverifikasi di sini (butuh GPU dan pelatihan)</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <h3>Daftar pustaka</h3>
+  <ul class="daftar rujuk">
+   <li>Tian, Y., Ye, Q., &amp; Doermann, D. (2025). <i>YOLOv12: Attention-centric real-time object detectors</i>. arXiv:2502.12524v1. <a href="https://arxiv.org/abs/2502.12524">arxiv.org/abs/2502.12524</a></li>
+   <li>Kode resmi YOLOv12, commit 64d5ffc (AGPL-3.0). <a href="https://github.com/sunsmarterjie/yolov12">github.com/sunsmarterjie/yolov12</a></li>
+   <li>Dao, T. (2023). FlashAttention-2: Faster attention with better parallelism and work partitioning. arXiv:2307.08691.</li>
+   <li>Dao, T., Fu, D. Y., Ermon, S., Rudra, A., &amp; R&eacute;, C. (2022). FlashAttention: Fast and memory-efficient exact attention with IO-awareness. <i>Advances in Neural Information Processing Systems, 35</i>, 16344&ndash;16359.</li>
+  </ul>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <p>Review ini ditulis oleh Ahmad Muzanni sebagai tugas mata kuliah Advanced Computer Vision, Magister Teknik Informatika, Universitas Pamulang.</p>
+  <p>Situs ini tidak menyalin kode YOLOv12. Angka paper dikutip dengan menyebut halaman sumbernya; angka dan hitungan lain berasal dari pengukuran penulis.</p>
+ </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var fmt = function (x) { return x.toLocaleString("id-ID"); };
+  var fmt1 = function (x) { return x.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+
+  /* ===== Demo area attention ===== */
+  var cv = document.getElementById("grid");
+  var ctx = cv.getContext("2d");
+  var st = { res: 640, l: 4, axis: "baris", r: 20, c: 20 };
+  var COL = { off: "#E3E9EF", on: "#BFE3DF", sel: "#C8305A", line: "#0B7A75" };
+
+  function G() { return st.res / 16; }
+  function areaOf(r, c) {
+    var span = G() / st.l;
+    return Math.floor((st.axis === "baris" ? r : c) / span);
+  }
+
+  function draw() {
+    var n = G();
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth || 520;
+    var px = Math.round(w * dpr);
+    if (cv.width !== px) { cv.width = px; cv.height = px; }
+    var s = cv.width / n;
+    var gap = Math.max(1, s * 0.09);
+    var a = areaOf(st.r, st.c);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    var rr, cc;
+    for (rr = 0; rr < n; rr++) {
+      for (cc = 0; cc < n; cc++) {
+        var active = st.l === 1 || areaOf(rr, cc) === a;
+        ctx.fillStyle = (rr === st.r && cc === st.c) ? COL.sel : (active ? COL.on : COL.off);
+        ctx.fillRect(cc * s + gap / 2, rr * s + gap / 2, s - gap, s - gap);
+      }
+    }
+    if (st.l > 1) {
+      var span = n / st.l;
+      ctx.strokeStyle = COL.line;
+      ctx.lineWidth = Math.max(2, 2.5 * dpr);
+      var i;
+      for (i = 0; i <= st.l; i++) {
+        ctx.beginPath();
+        if (st.axis === "baris") { ctx.moveTo(0, i * span * s); ctx.lineTo(cv.width, i * span * s); }
+        else { ctx.moveTo(i * span * s, 0); ctx.lineTo(i * span * s, cv.height); }
+        ctx.stroke();
+      }
+      ctx.lineWidth = Math.max(4, 4.5 * dpr);
+      if (st.axis === "baris") { ctx.strokeRect(0, a * span * s, cv.width, span * s); }
+      else { ctx.strokeRect(a * span * s, 0, span * s, cv.height); }
+    }
+  }
+
+  function readout() {
+    var n = G(), tokens = n * n;
+    var seen = tokens / st.l;
+    var full = tokens * tokens;
+    var pairs = full / st.l;
+    document.getElementById("judul-grid").textContent =
+      "Peta fitur " + n + " \u00d7 " + n + " token (masukan " + st.res + " px, stride 16)";
+    document.getElementById("rd").innerHTML =
+      "Token pada baris <b>" + (st.r + 1) + "</b>, kolom <b>" + (st.c + 1) + "</b> memperhatikan <b>" +
+      fmt(seen) + "</b> dari " + fmt(tokens) + " token" +
+      (st.l === 1 ? " (attention penuh)." : " (satu dari " + st.l + " area).");
+    document.getElementById("v-penuh").textContent = fmt(full);
+    document.getElementById("v-area").textContent = fmt(pairs) + (st.l === 1 ? "" : " (1/" + st.l + ")");
+    document.getElementById("l-area").textContent = st.l === 1 ? "Area attention (l = 1, sama dengan penuh)" : "Area attention (l = " + st.l + ")";
+    document.getElementById("b-area").style.width = (100 / st.l) + "%";
+    cv.setAttribute("aria-label", "Peta fitur " + n + " kali " + n + " token. Token terpilih baris " + (st.r + 1) + ", kolom " + (st.c + 1) + ". Gunakan tombol panah untuk memindahkan.");
+  }
+
+  function update() { draw(); readout(); }
+
+  function setPressed(groupId, value) {
+    var btns = document.querySelectorAll("#" + groupId + " button");
+    Array.prototype.forEach.call(btns, function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-v") === String(value) ? "true" : "false");
+    });
+  }
+
+  function syncDisabled() {
+    var n = G();
+    var btns = document.querySelectorAll("#seg-l button");
+    Array.prototype.forEach.call(btns, function (b) {
+      var v = parseInt(b.getAttribute("data-v"), 10);
+      var ok = n % v === 0;
+      b.disabled = !ok;
+      b.title = ok ? "" : "Jumlah baris atau kolom (" + n + ") tidak habis dibagi " + v;
+    });
+    if (n % st.l !== 0) { st.l = 4; setPressed("seg-l", 4); }
+  }
+
+  function bindSeg(id, fn) {
+    document.getElementById(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b || b.disabled) return;
+      fn(b.getAttribute("data-v"));
+      setPressed(id, b.getAttribute("data-v"));
+    });
+  }
+
+  bindSeg("seg-res", function (v) {
+    var old = G();
+    st.res = parseInt(v, 10);
+    var nw = G();
+    st.r = Math.min(nw - 1, Math.floor((st.r + 0.5) / old * nw));
+    st.c = Math.min(nw - 1, Math.floor((st.c + 0.5) / old * nw));
+    syncDisabled();
+    update();
+  });
+  bindSeg("seg-l", function (v) { st.l = parseInt(v, 10); update(); });
+  bindSeg("seg-ax", function (v) { st.axis = v; update(); });
+
+  function fromPointer(e) {
+    var rect = cv.getBoundingClientRect();
+    var n = G();
+    st.c = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * n)));
+    st.r = Math.min(n - 1, Math.max(0, Math.floor((e.clientY - rect.top) / rect.height * n)));
+    update();
+  }
+  cv.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" || e.buttons) fromPointer(e); });
+  cv.addEventListener("pointerdown", fromPointer);
+  cv.addEventListener("keydown", function (e) {
+    var n = G(), k = e.key, used = true;
+    if (k === "ArrowLeft") st.c = Math.max(0, st.c - 1);
+    else if (k === "ArrowRight") st.c = Math.min(n - 1, st.c + 1);
+    else if (k === "ArrowUp") st.r = Math.max(0, st.r - 1);
+    else if (k === "ArrowDown") st.r = Math.min(n - 1, st.r + 1);
+    else used = false;
+    if (used) { e.preventDefault(); update(); }
+  });
+  window.addEventListener("resize", draw);
+  syncDisabled();
+  update();
+
+  /* ===== Grafik akurasi ===== */
+  var DATA = [
+    { id: "v12", nama: "YOLOv12", warna: "#0B7A75", bentuk: "bulat", tebal: 3.2, label: true, pts: [
+      ["N", 40.6, 1.64, 6.5, 2.6], ["S", 48.0, 2.61, 21.4, 9.3], ["M", 52.5, 4.86, 67.5, 20.2], ["L", 53.7, 6.77, 88.9, 26.4], ["X", 55.2, 11.79, 199.0, 59.1]] },
+    { id: "v11", nama: "YOLO11", warna: "#16233B", bentuk: "kotak", tebal: 1.8, pts: [
+      ["N", 39.4, 1.5, 6.5, 2.6], ["S", 46.9, 2.5, 21.5, 9.4], ["M", 51.5, 4.7, 68.0, 20.1], ["L", 53.3, 6.2, 86.9, 25.3], ["X", 54.6, 11.3, 194.9, 56.9]] },
+    { id: "v10", nama: "YOLOv10", warna: "#7A8CA5", bentuk: "segitiga", tebal: 1.8, pts: [
+      ["N", 38.5, 1.84, 6.7, 2.3], ["S", 46.3, 2.49, 21.6, 7.2], ["M", 51.1, 4.74, 59.1, 15.4], ["L", 53.2, 7.28, 120.3, 24.4], ["X", 54.4, 10.70, 160.4, 29.5]] },
+    { id: "rt", nama: "RT-DETR", warna: "#C8305A", bentuk: "belah", tebal: 1.8, pts: [
+      ["R18", 46.5, 4.58, 60.0, 20.0], ["R34", 48.9, 6.32, 100.0, 36.0], ["R50", 53.1, 6.90, 136.0, 42.0], ["R101", 54.3, 13.5, 259.0, 76.0]] }
+  ];
+  var MODE = {
+    lat: { idx: 2, judul: "Latensi T4, TensorRT FP16 (ms)", min: 0, max: 14, ticks: [0, 2, 4, 6, 8, 10, 12, 14], log: false },
+    flops: { idx: 3, judul: "GFLOPs pada masukan 640 \u00d7 640 (skala log)", min: 5, max: 300, ticks: [5, 10, 20, 50, 100, 200], log: true },
+    par: { idx: 4, judul: "Parameter (juta, skala log)", min: 2, max: 100, ticks: [2, 5, 10, 20, 50, 100], log: true }
+  };
+  var gstate = { mode: "lat", show: { v12: true, v11: true, v10: true, rt: true } };
+  var svg = document.getElementById("grafik");
+  var tip = document.getElementById("tip");
+  var gbox = document.getElementById("gbox");
+  var NS = "http://www.w3.org/2000/svg";
+  var W = 760, H = 450, M = { l: 62, r: 22, t: 20, b: 62 };
+  var YMIN = 37, YMAX = 56;
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function sx(v) {
+    var m = MODE[gstate.mode];
+    var t = m.log ? (Math.log(v) - Math.log(m.min)) / (Math.log(m.max) - Math.log(m.min)) : (v - m.min) / (m.max - m.min);
+    return M.l + t * (W - M.l - M.r);
+  }
+  function sy(v) { return M.t + (1 - (v - YMIN) / (YMAX - YMIN)) * (H - M.t - M.b); }
+
+  function marker(shape, x, y, color, size) {
+    var r = size || 6.5, e;
+    if (shape === "bulat") e = el("circle", { cx: x, cy: y, r: r });
+    else if (shape === "kotak") e = el("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r });
+    else if (shape === "segitiga") e = el("polygon", { points: x + "," + (y - r - 1) + " " + (x + r + 1) + "," + (y + r) + " " + (x - r - 1) + "," + (y + r) });
+    else e = el("polygon", { points: x + "," + (y - r - 1) + " " + (x + r + 1) + "," + y + " " + x + "," + (y + r + 1) + " " + (x - r - 1) + "," + y });
+    e.setAttribute("fill", color);
+    e.setAttribute("stroke", "#fff");
+    e.setAttribute("stroke-width", "1.5");
+    return e;
+  }
+
+  function tipText(s, p) {
+    var html = "<b>" + s.nama + (s.id === "rt" ? "-" : "-") + p[0] + "</b><br>" + fmt1(p[1]) + " mAP<br>" +
+      fmt(p[2]) + " ms, " + fmt(p[3]) + " GFLOPs, " + fmt(p[4]) + " juta parameter";
+    if (s.id === "v12") {
+      var b = DATA[1].pts[s.pts.indexOf(p)];
+      var d = p[1] - b[1], dl = (p[2] - b[2]) / b[2] * 100;
+      html += "<br>Terhadap YOLO11: " + (d >= 0 ? "+" : "\u2212") + fmt1(Math.abs(d)) + " mAP, latensi " + (dl >= 0 ? "+" : "\u2212") + fmt1(Math.abs(dl)) + "%";
+    }
+    return html;
+  }
+  function showTip(x, y, html) {
+    tip.innerHTML = html;
+    var scale = svg.getBoundingClientRect().width / W;
+    var left = x * scale + 14, top = y * scale - 8;
+    var maxLeft = gbox.clientWidth - 270;
+    tip.style.left = Math.max(4, Math.min(left, maxLeft)) + "px";
+    tip.style.top = Math.max(4, top - tip.offsetHeight) + "px";
+    tip.classList.add("on");
+  }
+  function hideTip() { tip.classList.remove("on"); }
+
+  function drawChart() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var m = MODE[gstate.mode];
+    var i;
+    var narrow = gbox.clientWidth > 0 && gbox.clientWidth < 560;
+    W = narrow ? 440 : 760; H = narrow ? 430 : 450;
+    M = narrow ? { l: 46, r: 14, t: 16, b: 56 } : { l: 62, r: 22, t: 20, b: 62 };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", narrow ? "nar" : "");
+    for (i = 40; i <= 55; i += 5) {
+      el("line", { x1: M.l, x2: W - M.r, y1: sy(i), y2: sy(i), stroke: "#E3E9EF", "stroke-width": 1 }, svg);
+      var ty = el("text", { x: M.l - 10, y: sy(i) + 4, "text-anchor": "end" }, svg); ty.textContent = String(i);
+    }
+    m.ticks.forEach(function (t) {
+      el("line", { x1: sx(t), x2: sx(t), y1: M.t, y2: H - M.b, stroke: "#EEF2F6", "stroke-width": 1 }, svg);
+      var tx = el("text", { x: sx(t), y: H - M.b + 20, "text-anchor": "middle" }, svg); tx.textContent = String(t);
+    });
+    el("line", { x1: M.l, x2: W - M.r, y1: H - M.b, y2: H - M.b, stroke: "#16233B", "stroke-width": 1 }, svg);
+    el("line", { x1: M.l, x2: M.l, y1: M.t, y2: H - M.b, stroke: "#16233B", "stroke-width": 1 }, svg);
+    var xt = el("text", { x: (M.l + W - M.r) / 2, y: H - 14, "text-anchor": "middle", "class": "judul" }, svg); xt.textContent = m.judul;
+    var yt = el("text", { x: 14, y: (M.t + H - M.b) / 2, "text-anchor": "middle", transform: "rotate(-90 14 " + ((M.t + H - M.b) / 2) + ")", "class": "judul" }, svg);
+    yt.textContent = "mAP50:95 COCO val (%)";
+
+    DATA.slice().reverse().forEach(function (s) {
+      if (!gstate.show[s.id]) return;
+      var pts = s.pts.slice().sort(function (a, b) { return a[m.idx] - b[m.idx]; });
+      el("polyline", {
+        points: pts.map(function (p) { return sx(p[m.idx]) + "," + sy(p[1]); }).join(" "),
+        fill: "none", stroke: s.warna, "stroke-width": s.tebal, "stroke-linejoin": "round",
+        "stroke-dasharray": s.id === "v12" ? "" : "5 4", opacity: s.id === "v12" ? 1 : 0.85
+      }, svg);
+    });
+    DATA.slice().reverse().forEach(function (s) {
+      if (!gstate.show[s.id]) return;
+      s.pts.forEach(function (p) {
+        var x = sx(p[m.idx]), y = sy(p[1]);
+        var mk = marker(s.bentuk, x, y, s.warna, s.id === "v12" ? 7.5 : 6);
+        mk.setAttribute("class", "titik");
+        mk.setAttribute("tabindex", "0");
+        mk.setAttribute("role", "img");
+        mk.setAttribute("aria-label", s.nama + " " + p[0] + ": " + fmt1(p[1]) + " mAP, " + fmt(p[2]) + " ms, " + fmt(p[3]) + " GFLOPs, " + fmt(p[4]) + " juta parameter");
+        mk.addEventListener("pointerenter", function () { showTip(x, y, tipText(s, p)); });
+        mk.addEventListener("pointerleave", hideTip);
+        mk.addEventListener("focus", function () { showTip(x, y, tipText(s, p)); });
+        mk.addEventListener("blur", hideTip);
+        svg.appendChild(mk);
+        if (s.label) {
+          var lb = el("text", { x: x, y: y - 14, "text-anchor": "middle", "font-size": 12.5, "font-weight": 600 }, svg);
+          lb.style.fill = s.warna;
+          lb.textContent = p[0];
+        }
+      });
+    });
+  }
+
+  var tog = document.getElementById("tog");
+  DATA.forEach(function (s) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", "true");
+    var sv = document.createElementNS(NS, "svg");
+    sv.setAttribute("width", "16"); sv.setAttribute("height", "16"); sv.setAttribute("viewBox", "0 0 16 16"); sv.setAttribute("aria-hidden", "true");
+    var mk = marker(s.bentuk, 8, 8, s.warna, 5.5);
+    sv.appendChild(mk);
+    b.appendChild(sv);
+    b.appendChild(document.createTextNode(s.nama));
+    b.addEventListener("click", function () {
+      gstate.show[s.id] = !gstate.show[s.id];
+      b.setAttribute("aria-pressed", gstate.show[s.id] ? "true" : "false");
+      hideTip();
+      drawChart();
+    });
+    tog.appendChild(b);
+  });
+  bindSeg("seg-x", function (v) { gstate.mode = v; hideTip(); drawChart(); });
+  drawChart();
+  var lastNarrow = gbox.clientWidth < 560;
+  window.addEventListener("resize", function () {
+    var n = gbox.clientWidth < 560;
+    if (n !== lastNarrow) { lastNarrow = n; hideTip(); drawChart(); }
+  });
+})();
+</script>
+</body>
+</html>
