@@ -24,6 +24,7 @@ Berhasil sebagian. Akurasi (mAP50:95 COCO val) naik 0,4 sampai 1,2 poin dari YOL
 | Berkas | Fungsi |
 |---|---|
 | `docs/index.html` | Situs review (satu halaman, tanpa build). Demo area attention, panggung empat langkah pada bagian Metode (attention penuh, area l = 4, biaya turun, lalu kenyataan latensinya), dan grafik akurasi terhadap latensi yang bisa diutak-atik. |
+| `docs/laporan-review-yolov12-ahmad-muzanni.pdf` | Salinan laporan PDF yang dibuka dan diunduh lewat tombol di situs (GitHub Pages hanya menyajikan folder `/docs`). |
 | `verifikasi/measure_fused.py` | Skrip pengukuran sendiri: parameter dan GFLOPs YOLOv12 N/S/M/L/X dari konfigurasi repo resmi, di CPU. |
 | `Laporan Review Paper YOLOv12 - Ahmad Muzanni.pdf` | Laporan tertulis lengkap (24 halaman) dengan cover UNPAM, daftar isi, dan lampiran verifikasi angka. |
 | `Tugas_Review_YOLOv12_251012000041.zip` | Paket tugas, sama dengan isi repositori ini: laporan PDF, README, situs (versi terbaru dengan panggung Metode), dan skrip verifikasi. |
