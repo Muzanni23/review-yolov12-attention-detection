@@ -2,7 +2,9 @@
 
 Review paper *YOLOv12: Attention-Centric Real-Time Object Detectors* (Tian, Ye, Doermann, 2025; arXiv:2502.12524) untuk mata kuliah Advanced Computer Vision, Magister Teknik Informatika, Universitas Pamulang.
 
-Situs interaktif: https://muzanni23.github.io/review-yolov12-attention-detection/ (aktif setelah GitHub Pages dinyalakan: Settings, Pages, Deploy from a branch, `main`, folder `/docs`).
+Penulis: Ahmad Muzanni, NIM 251012000041.
+
+Situs interaktif: https://muzanni23.github.io/review-yolov12-attention-detection/ (GitHub Pages, sumber: branch `main`, folder `/docs`).
 
 ## Tiga pertanyaan inti
 
@@ -21,8 +23,8 @@ Berhasil sebagian. Akurasi (mAP50:95 COCO val) naik 0,4 sampai 1,2 poin dari YOL
 |---|---|
 | `docs/index.html` | Situs review (satu halaman, tanpa build). Demo area attention dan grafik akurasi terhadap latensi yang bisa diutak-atik. |
 | `verifikasi/measure_fused.py` | Skrip pengukuran sendiri: parameter dan GFLOPs YOLOv12 N/S/M/L/X dari konfigurasi repo resmi, di CPU. |
-
-Laporan tertulis lengkap (PDF) dikumpulkan terpisah sebagai tugas.
+| `Laporan Review Paper YOLOv12 - Ahmad Muzanni.pdf` | Laporan tertulis lengkap (24 halaman) dengan cover UNPAM, daftar isi, dan lampiran verifikasi angka. |
+| `Tugas_Review_YOLOv12_251012000041.zip` | Paket tugas: laporan PDF, README, situs, dan skrip verifikasi. |
 
 ## Verifikasi mandiri
 
