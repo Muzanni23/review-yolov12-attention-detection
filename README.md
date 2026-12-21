@@ -6,6 +6,8 @@ Penulis: Ahmad Muzanni, NIM 251012000041.
 
 Situs interaktif: https://muzanni23.github.io/review-yolov12-attention-detection/ (GitHub Pages, sumber: branch `main`, folder `/docs`).
 
+Artikel blog: https://ahmadmuzanni.hashnode.dev/review-paper-yolov12-apakah-attention-sudah-secepat-cnn-di-detektor-real-time (Hashnode, ringkasan review dengan tautan ke situs dan repositori ini).
+
 ## Tiga pertanyaan inti
 
 **1. Masalah apa yang diselesaikan?**
@@ -21,10 +23,10 @@ Berhasil sebagian. Akurasi (mAP50:95 COCO val) naik 0,4 sampai 1,2 poin dari YOL
 
 | Berkas | Fungsi |
 |---|---|
-| `docs/index.html` | Situs review (satu halaman, tanpa build). Demo area attention dan grafik akurasi terhadap latensi yang bisa diutak-atik. |
+| `docs/index.html` | Situs review (satu halaman, tanpa build). Demo area attention, panggung empat langkah pada bagian Metode (attention penuh, area l = 4, biaya turun, lalu kenyataan latensinya), dan grafik akurasi terhadap latensi yang bisa diutak-atik. |
 | `verifikasi/measure_fused.py` | Skrip pengukuran sendiri: parameter dan GFLOPs YOLOv12 N/S/M/L/X dari konfigurasi repo resmi, di CPU. |
 | `Laporan Review Paper YOLOv12 - Ahmad Muzanni.pdf` | Laporan tertulis lengkap (24 halaman) dengan cover UNPAM, daftar isi, dan lampiran verifikasi angka. |
-| `Tugas_Review_YOLOv12_251012000041.zip` | Paket tugas: laporan PDF, README, situs, dan skrip verifikasi. |
+| `Tugas_Review_YOLOv12_251012000041.zip` | Paket tugas, sama dengan isi repositori ini: laporan PDF, README, situs (versi terbaru dengan panggung Metode), dan skrip verifikasi. |
 
 ## Verifikasi mandiri
 
