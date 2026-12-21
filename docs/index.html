@@ -113,6 +113,54 @@ footer p{max-width:72ch;margin:0 0 .6em}
  .tiga>div:first-child{border-top:0}
  .bar .wrap{gap:18px}
  .sec{padding-top:58px}
+
+}
+
+.panggung{background:#16233B;color:#EAF0F6;margin:52px 0 12px}
+.pg-sticky{padding:44px 0 48px}
+.pg-scroll .pg-track{height:340vh}
+.pg-scroll .pg-sticky{position:sticky;top:54px;height:calc(100vh - 54px);padding:0;display:flex;align-items:center}
+.pg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;width:100%}
+#pg-kanvas{display:none;width:min(100%,calc(100vh - 54px - 80px));aspect-ratio:1/1;margin:0 auto}
+.js #pg-kanvas{display:block}
+.pg-nav{display:flex;flex-wrap:wrap;margin:0 0 24px}
+.pg-nav button{font:500 15px/1 var(--sans);padding:10px 14px;border:1px solid #5B6E8C;background:transparent;color:#D5DFEA;margin:0 -1px -1px 0;cursor:pointer;min-height:42px}
+.pg-nav button[aria-current="step"]{background:#EAF0F6;color:#16233B;border-color:#EAF0F6}
+.pg-langkah{list-style:none;padding:0;margin:0 0 22px}
+.js .pg-langkah{min-height:12em}
+.pg-angka,.pg-lat{min-height:10.5em}
+.js .pg-step:not(.on){display:none}
+.pg-step+.pg-step{margin-top:28px}
+.js .pg-step+.pg-step{margin-top:0}
+.panggung h3{margin:0 0 10px;font-size:clamp(22px,2.6vw,30px);line-height:1.15;color:#FFFFFF}
+.pg-step p{font-size:17px;line-height:1.6;color:#D5DFEA;margin:0 0 .8em}
+.pg-step b{font-family:var(--sans);font-weight:700;color:#FFFFFF}
+.panggung .s{background:transparent;border-color:#5B6E8C;color:#C3D0DE}
+.panggung a{color:#8FD6CF}
+.panggung :focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}
+.pg-lbl{font:600 14px/1.3 var(--sans);color:#A9BACD}
+.pg-nilai{font-family:var(--sans);font-weight:800;font-stretch:112%;font-size:clamp(40px,6vw,64px);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#FFFFFF;margin:4px 0 0}
+.pg-trek{height:10px;background:#2B3B57;margin:14px 0 10px}
+.pg-isi{height:10px;background:#5CC8BF;width:100%}
+.pg-sub{font:15px/1.5 var(--sans);color:#C3D0DE;margin:0}
+.pg-sub b{color:#FFFFFF;font-weight:700}
+.pg-lat{display:none}
+.pg-s4 .pg-angka{display:none}
+.pg-s4 .pg-lat{display:block}
+.lat-baris{margin:0 0 4px}
+.lat-baris .t{display:flex;justify-content:space-between;gap:12px;font:500 15px/1.4 var(--sans);color:#EAF0F6}
+.lat-trek{height:14px;background:#2B3B57;margin:4px 0 14px}
+.lat-isi{height:14px}
+.lat-isi.a{background:#8FA3BD}
+.lat-isi.b{background:#5CC8BF}
+.pg-selisih{color:#FF9DB5;font-weight:700}
+.pg-lewat{display:inline-block;margin-top:20px;font:500 14px/1.4 var(--sans)}
+@media (max-width:860px){
+ .pg-grid{grid-template-columns:minmax(0,1fr);gap:26px}
+ #pg-kanvas{width:100%}
+ .js .pg-langkah{min-height:0}
+ .pg-angka,.pg-lat{min-height:0}
+ .pg-sticky{padding:34px 0 38px}
 }
 </style>
 </head>
@@ -221,7 +269,62 @@ footer p{max-width:72ch;margin:0 0 .6em}
   <div class="teks">
    <p>Paper mengusulkan keluarga YOLOv12-N, S, M, L, dan X dengan tiga kontribusi <span class="s">hal. 2</span></p>
    <h3>Area attention: potong peta fitur, jangan ganti attention-nya</h3>
-   <p>Peta fitur berukuran H &times; W dibagi rata menjadi l area, bawaannya l = 4, secara vertikal atau horizontal. Operasinya hanya reshape. Biaya attention turun dari 2n&sup2;hd menjadi &frac12;n&sup2;hd <span class="s">Bagian 3.2, hal. 4</span> Coba sendiri pada demo di atas.</p>
+   <p>Peta fitur berukuran H &times; W dibagi rata menjadi l area, bawaannya l = 4, secara vertikal atau horizontal. Operasinya hanya reshape. Biaya attention turun dari 2n&sup2;hd menjadi &frac12;n&sup2;hd <span class="s">Bagian 3.2, hal. 4</span> Ikuti langkahnya pada panggung di bawah, atau coba sendiri pada demo di atas.</p>
+  </div>
+ </div>
+
+ <div class="panggung" id="pg">
+  <div class="pg-track">
+   <div class="pg-sticky">
+    <div class="wrap pg-grid">
+     <div class="pg-kiri">
+      <canvas id="pg-kanvas" width="520" height="520" role="img" aria-label="Peta fitur 40 kali 40 token. Satu token ditandai merah. Pada langkah awal token itu terhubung ke semua token, lalu peta dipotong menjadi empat jalur horizontal dan token hanya terhubung ke jalurnya."></canvas>
+     </div>
+     <div class="pg-kanan">
+      <div class="pg-nav" role="group" aria-label="Langkah penjelasan area attention">
+       <button type="button" data-k="0">1 Penuh</button>
+       <button type="button" data-k="1">2 Potong</button>
+       <button type="button" data-k="2">3 Biaya</button>
+       <button type="button" data-k="3">4 Kenyataan</button>
+      </div>
+      <ol class="pg-langkah" aria-live="polite">
+       <li class="pg-step on" data-k="0">
+        <h3>Attention penuh: setiap token melihat semuanya</h3>
+        <p>Pada stage P4 dengan masukan 640 px, peta fitur berisi 40 &times; 40 = <b>1.600 token</b>. Satu token (merah) dibandingkan dengan seluruh token, sehingga matriks attention berisi 1.600 &times; 1.600 = <b>2.560.000 pasangan</b>.</p>
+       </li>
+       <li class="pg-step" data-k="1">
+        <h3>Potong menjadi l = 4 area</h3>
+        <p>Peta fitur dibagi rata menjadi empat jalur horizontal. Operasinya hanya reshape, tanpa operasi tambahan. Token merah kini hanya berinteraksi dengan token di jalurnya. <span class="s">Bagian 3.2, hal. 4</span></p>
+       </li>
+       <li class="pg-step" data-k="2">
+        <h3>Biaya turun menjadi seperempat</h3>
+        <p>Token merah memperhatikan <b>400 dari 1.600</b> token. Pasangan token turun dari 2.560.000 menjadi 640.000, selaras dengan klaim paper bahwa biaya turun dari 2n<sup>2</sup>hd menjadi &frac12;n<sup>2</sup>hd. <span class="s">Bagian 3.2, hal. 4</span></p>
+       </li>
+       <li class="pg-step" data-k="3">
+        <h3>Kenyataannya: hematnya jauh lebih kecil</h3>
+        <p>Pasangan token bukan latensi. Pada konfigurasi akhir dengan FlashAttention, skala N hanya hemat <b>0,06 ms (3,5%)</b> dengan harga 0,2 mAP. Hasil ini hanya untuk skala N. <span class="s">Tabel 5f, hal. 8</span></p>
+       </li>
+      </ol>
+      <div class="pg-angka">
+       <div class="pg-lbl">Pasangan token pada matriks attention</div>
+       <div class="pg-nilai" id="pg-nilai">2.560.000</div>
+       <div class="pg-trek"><div class="pg-isi" id="pg-isi"></div></div>
+       <p class="pg-sub" id="pg-lihat"></p>
+      </div>
+      <div class="pg-lat">
+       <div class="lat-baris"><div class="t"><span>Tanpa area attention</span><span>1,70 ms &middot; 40,8 mAP</span></div><div class="lat-trek"><div class="lat-isi a" style="width:100%"></div></div></div>
+       <div class="lat-baris"><div class="t"><span>Dengan area attention</span><span>1,64 ms &middot; 40,6 mAP</span></div><div class="lat-trek"><div class="lat-isi b" style="width:96.5%"></div></div></div>
+       <p class="pg-sub">Selisih <span class="pg-selisih">0,06 ms</span>. Nilai 1,64 ms sama dengan latensi skala N pada Tabel 1 (T4, TensorRT FP16). Sumbu mulai dari nol.</p>
+      </div>
+      <a class="pg-lewat" href="#pg-lanjut">Lewati animasi</a>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="wrap" id="pg-lanjut">
+  <div class="teks">
    <p>Alasan memilih cara ini, menurut paper: alternatif lain punya harga masing-masing. Attention linear menderita degradasi dependensi global, ketidakstabilan, dan sensitivitas distribusi, serta hanya menghemat sedikit pada masukan 640 &times; 640. Attention lokal seperti window Swin, criss-cross, dan axial menambah overhead pemartisian atau menyempitkan receptive field. Pembagian rata menghindari operasi rumit dan, kata penulis, tetap menjaga receptive field yang besar, yaitu seperempat peta fitur.</p>
    <h3>R-ELAN: agar model besar mau berlatih</h3>
    <p>Penulis berargumen bahwa ELAN asli menimbulkan gradient blocking dan tidak punya sambungan residual dari input ke output. Secara empiris, model L dan X tidak konvergen atau tidak stabil, bahkan dengan Adam atau AdamW. R-ELAN menambahkan shortcut residual berskala (bawaan 0,01) dan cara agregasi fitur baru: satu lapisan transisi menyesuaikan kanal, satu peta fitur diproses blok-blok, lalu digabung menjadi bottleneck <span class="s">Bagian 3.3, hal. 4 dan 5</span></p>
@@ -673,6 +776,161 @@ footer p{max-width:72ch;margin:0 0 .6em}
     var n = gbox.clientWidth < 560;
     if (n !== lastNarrow) { lastNarrow = n; hideTip(); drawChart(); }
   });
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var pg = document.getElementById("pg");
+  if (!pg) return;
+  document.documentElement.className += " js";
+  var cv = document.getElementById("pg-kanvas");
+  var ctx = cv.getContext("2d");
+  var track = pg.querySelector(".pg-track");
+  var sticky = pg.querySelector(".pg-sticky");
+  var steps = pg.querySelectorAll(".pg-step");
+  var navs = pg.querySelectorAll(".pg-nav button");
+  var elNilai = document.getElementById("pg-nilai");
+  var elIsi = document.getElementById("pg-isi");
+  var elLihat = document.getElementById("pg-lihat");
+  var N = 40, SR = 13, SC = 24, S0 = 10, SN = 10, FULL = 2560000, TOK = 1600;
+  var OFF = [43, 59, 87], ON = [191, 227, 223];
+  var TARGET = [0.5, 1.9, 2.9, 3.9];
+  var mq = window.matchMedia("(min-width: 861px) and (prefers-reduced-motion: no-preference)");
+  var rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var scrollMode = false, s = 0.5, cur = -1, raf = 0, tw = 0;
+
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function sm(t) { t = clamp((t - 0.15) / 0.7, 0, 1); return t * t * (3 - 2 * t); }
+  function fmt(x) { return Math.round(x).toLocaleString("id-ID"); }
+  function mix(a, b, t) {
+    return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")";
+  }
+
+  function draw() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth || 480;
+    var px = Math.round(w * dpr);
+    if (cv.width !== px) { cv.width = px; cv.height = px; }
+    var c = cv.width, cell = c / N, gap = Math.max(1, cell * 0.09);
+    var step = Math.floor(s), t = sm(s - step);
+    var a2 = s < 1 ? 0 : (s < 2 ? t : 1);
+    var dim = s < 3 ? 0 : t;
+    var rr, cc, inS;
+    ctx.clearRect(0, 0, c, c);
+    ctx.globalAlpha = 1 - 0.6 * dim;
+    for (rr = 0; rr < N; rr++) {
+      for (cc = 0; cc < N; cc++) {
+        inS = rr >= S0 && rr < S0 + SN;
+        if (rr === SR && cc === SC) ctx.fillStyle = "#F0587F";
+        else ctx.fillStyle = inS ? mix(OFF, ON, 1) : mix(ON, OFF, a2);
+        ctx.fillRect(cc * cell + gap / 2, rr * cell + gap / 2, cell - gap, cell - gap);
+      }
+    }
+    var ox = SC * cell + cell / 2, oy = SR * cell + cell / 2;
+    ctx.lineWidth = Math.max(1, dpr * 0.8);
+    ctx.strokeStyle = "rgba(22,35,59,0.22)";
+    ctx.beginPath();
+    for (rr = 0; rr < N; rr++) for (cc = 0; cc < N; cc++) {
+      if ((rr * 7 + cc * 3) % 5 !== 0) continue;
+      if (rr >= S0 && rr < S0 + SN) { ctx.moveTo(ox, oy); ctx.lineTo(cc * cell + cell / 2, rr * cell + cell / 2); }
+    }
+    ctx.stroke();
+    if (a2 < 1) {
+      ctx.strokeStyle = "rgba(22,35,59," + (0.22 * (1 - a2)).toFixed(3) + ")";
+      ctx.beginPath();
+      for (rr = 0; rr < N; rr++) for (cc = 0; cc < N; cc++) {
+        if ((rr * 7 + cc * 3) % 5 !== 0) continue;
+        if (rr < S0 || rr >= S0 + SN) { ctx.moveTo(ox, oy); ctx.lineTo(cc * cell + cell / 2, rr * cell + cell / 2); }
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#F0587F";
+    ctx.fillRect(SC * cell + gap / 2, SR * cell + gap / 2, cell - gap, cell - gap);
+    if (a2 > 0) {
+      ctx.strokeStyle = "#5CC8BF";
+      ctx.lineWidth = Math.max(2, 2.2 * dpr);
+      var i;
+      for (i = 0; i <= 4; i++) {
+        ctx.beginPath(); ctx.moveTo(0, i * S0 * cell); ctx.lineTo(c * a2, i * S0 * cell); ctx.stroke();
+      }
+      ctx.globalAlpha = (1 - 0.6 * dim) * a2;
+      ctx.strokeStyle = "#EAF0F6";
+      ctx.lineWidth = Math.max(3, 3.5 * dpr);
+      ctx.strokeRect(1, S0 * cell, c - 2, SN * cell);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function setStep(k) {
+    if (k === cur) return;
+    cur = k;
+    var i;
+    for (i = 0; i < steps.length; i++) {
+      if (i === k) steps[i].classList.add("on"); else steps[i].classList.remove("on");
+      if (i === k) navs[i].setAttribute("aria-current", "step"); else navs[i].removeAttribute("aria-current");
+    }
+    if (k === 3) pg.classList.add("pg-s4"); else pg.classList.remove("pg-s4");
+  }
+
+  function apply() {
+    setStep(Math.min(3, Math.floor(s)));
+    draw();
+    var v = s < 2 ? FULL : (s < 3 ? FULL + (FULL / 4 - FULL) * sm(s - 2) : FULL / 4);
+    elNilai.textContent = fmt(v);
+    elIsi.style.width = (v / FULL * 100) + "%";
+    elLihat.innerHTML = "Token merah memperhatikan <b>" + fmt(v / TOK) + "</b> dari 1.600 token.";
+  }
+
+  function range() { return Math.max(1, track.offsetHeight - sticky.offsetHeight); }
+  function fromScroll() {
+    var r = track.getBoundingClientRect();
+    var p = clamp((54 - r.top) / range(), 0, 1);
+    s = clamp(p * 4, 0, 3.999);
+    apply();
+  }
+  function onScroll() {
+    if (!scrollMode || raf) return;
+    raf = window.requestAnimationFrame(function () { raf = 0; fromScroll(); });
+  }
+
+  function tween(target) {
+    window.cancelAnimationFrame(tw);
+    var from = s, t0 = null, dur = rm.matches ? 0 : 700;
+    if (!dur) { s = target; apply(); return; }
+    function f(ts) {
+      if (t0 === null) t0 = ts;
+      var u = clamp((ts - t0) / dur, 0, 1);
+      s = from + (target - from) * (u * (2 - u));
+      apply();
+      if (u < 1) tw = window.requestAnimationFrame(f);
+    }
+    tw = window.requestAnimationFrame(f);
+  }
+
+  function go(k) {
+    if (scrollMode) {
+      var topAbs = track.getBoundingClientRect().top + window.pageYOffset;
+      window.scrollTo({ top: topAbs - 54 + (TARGET[k] / 4) * range(), behavior: rm.matches ? "auto" : "smooth" });
+    } else {
+      tween(TARGET[k]);
+    }
+  }
+
+  Array.prototype.forEach.call(navs, function (b) {
+    b.addEventListener("click", function () { go(parseInt(b.getAttribute("data-k"), 10)); });
+  });
+
+  function setMode() {
+    scrollMode = mq.matches;
+    if (scrollMode) pg.classList.add("pg-scroll"); else pg.classList.remove("pg-scroll");
+    if (scrollMode) fromScroll(); else { s = TARGET[Math.max(0, cur)]; apply(); }
+  }
+  if (mq.addEventListener) mq.addEventListener("change", setMode); else if (mq.addListener) mq.addListener(setMode);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", function () { if (scrollMode) fromScroll(); else draw(); });
+  setMode();
 })();
 </script>
 </body>
